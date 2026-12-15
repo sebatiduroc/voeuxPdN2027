@@ -325,15 +325,23 @@
     cartes.sort((a,b) => a.dataset.idx - b.dataset.idx).forEach(c => grid.appendChild(c));
     cartes.forEach((c,k) => {
       const a = avant.get(c), b = c.getBoundingClientRect();
-      const dx = a.left-b.left, dy = a.top-b.top;
-      if(reduceMotion){ return; }
-      c.style.transition = 'none';
-      c.style.transform = `translate(${dx}px,${dy}px) rotate(${(Math.random()*16-8).toFixed(1)}deg)`;
+      const dx = a.left-b.left, dy = a.top-b.top;           // point de départ (relatif à la place finale)
+      const dist = Math.hypot(dx,dy) || 1;
+      // point de contrôle décalé perpendiculairement → trajectoire en arc
+      const sens = (k % 2 ? 1 : -1) * (0.8 + Math.random()*0.5);
+      const cx = dx/2 + (-dy/dist) * dist * 0.28 * sens;
+      const cy = dy/2 + ( dx/dist) * dist * 0.28 * sens;
+      const rot0 = (Math.random()*30-15);
+      const frames = [], N = 28;
+      for(let i=0;i<=N;i++){
+        const t = i/N, u = 1-t;
+        const x = u*u*dx + 2*u*t*cx;                          // Bézier quadratique vers (0,0)
+        const y = u*u*dy + 2*u*t*cy;
+        const sc = 1 + 0.14*Math.sin(Math.PI*t);              // petit effet « en vol »
+        frames.push({transform:`translate(${x}px,${y}px) rotate(${rot0*u}deg) scale(${sc})`, offset:t});
+      }
       c.style.zIndex = 3;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        c.style.transition = `transform .9s cubic-bezier(.2,.9,.25,1.15) ${k*70}ms, box-shadow .4s`;
-        c.style.transform = '';
-      }));
+      c.animate(frames, {duration:1300, delay:k*90, easing:'cubic-bezier(.45,.05,.25,1)', fill:'backwards'});
     });
     jouerMusique();
     progress.textContent = '';
@@ -345,7 +353,7 @@
         finalEl.classList.add('show');
         confettis();
       });
-    }, reduceMotion ? 200 : 1700);
+    }, 2200);
   }
 
   // ---------- Neige + confettis ----------
